@@ -710,9 +710,9 @@ export function ChatWorkspace({
     [callChat, generate],
   );
 
-  /** Agent mode: autonomously runs in steps, executes commands in Daytona, fixes errors, and shuts down the sandbox when finished. */
+  /** Autonomous Daytona runner: works in any code mode (build, design, agent), executes commands in Daytona, fixes errors, and shuts down the sandbox when finished. */
   const runAgent = useCallback(
-    async (currentId: string, turnHistory: ChatMessage[]) => {
+    async (currentId: string, turnHistory: ChatMessage[], activeMode: ExecutionMode = "agent") => {
       let history = turnHistory;
       let sandboxStarted = false;
       let sandboxCwd: string | undefined;
@@ -734,11 +734,11 @@ export function ChatWorkspace({
         for (let step = 1; step <= AGENT_MAX_STEPS; step++) {
           setAgentStep(step);
           setAgentStatusText("");
-          const result = await generate(currentId, history, "agent");
+          const result = await generate(currentId, history, activeMode);
           if (result.aborted || !result.text) break;
 
           const commands = extractAgentCommands(result.text);
-          const wantsDone = agentStatus(result.text) === "done";
+          const wantsDone = activeMode === "agent" ? agentStatus(result.text) === "done" : true;
 
           if (commands.length > 0 && step < AGENT_MAX_STEPS) {
             const commandResults: AgentCommandResult[] = [];
@@ -835,10 +835,9 @@ export function ChatWorkspace({
       setMessages(turnHistory);
       setInput("");
       if (turnMode === "plan") await discover(currentId, turnHistory, text);
-      else if (turnMode === "agent") await runAgent(currentId, turnHistory);
-      else await generate(currentId, turnHistory, turnMode === "design" ? "design" : "build");
+      else await runAgent(currentId, turnHistory, turnMode);
     },
-    [input, streaming, planning, session, mode, messages, ensureChatId, discover, generate, runAgent],
+    [input, streaming, planning, session, mode, messages, ensureChatId, discover, runAgent],
   );
 
   const submitAnswers = (answers: PlanningAnswer[]) => {
