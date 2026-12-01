@@ -4,6 +4,12 @@ import { streamChatCompletion, GatewayError } from "@lovable.dev/ai-gateway";
 import { z } from "zod";
 import { designSystemPrompt } from "@/lib/design-policy";
 import { AGENT_MAX_STEPS, agentSystemPrompt } from "@/lib/agent";
+import {
+  appPlatformSchema,
+  getAppPlatform,
+  platformSystemPrompt,
+  type AppPlatform,
+} from "@/lib/app-platforms";
 
 const ChatRequestSchema = z.object({
   messages: z
@@ -18,6 +24,7 @@ const ChatRequestSchema = z.object({
   provider: z.enum(["lovable", "openrouter", "groq", "gemini"]).default("lovable"),
   model: z.string().max(128).optional(),
   mode: z.enum(["build", "plan", "design", "agent"]).default("build"),
+  appPlatform: appPlatformSchema.default("web"),
   phase: z.enum(["response", "questions"]).default("response"),
   files: z
     .array(z.object({ path: z.string().max(300), content: z.string().max(200000) }))
@@ -61,15 +68,18 @@ function buildSystemPrompt(
   mode: "build" | "plan" | "design" | "agent",
   phase: "response" | "questions",
   cloud: CloudContext,
+  appPlatform: AppPlatform,
 ): string {
   if (phase === "questions")
     return [
       "You are Whiterchat, a senior product architect. Before planning, ask 2 to 5 focused questions tailored to the user's actual project, audience, scope, integrations and visual preferences. Do not ask things already answered.",
+      `The selected application target is ${getAppPlatform(appPlatform).label}; tailor the questions to that platform and do not substitute a web app.`,
       'Return ONLY valid JSON, no markdown fences: {"questions":[{"id":"audience","question":"...","options":["...","..."]}]}. Each question has up to 4 short options; empty options for open questions. Use the user\'s language. Never request passwords or API key values here.',
     ].join("\n");
   if (mode === "plan") {
     return [
       "You are Whiterchat, a senior full-stack software architect.",
+      `The selected application target is ${getAppPlatform(appPlatform).label}. Plan for this target, its native project structure, platform constraints and verification tools; never substitute a web app.`,
       "The user is in PLAN mode and has already answered your discovery questions. Do not ask further questions; record anything still unknown under Open questions and state the assumption you made.",
       "Write a polished implementation plan in Markdown, in the user's language, using exactly these level-2 sections in this order (translate the headings):",
       "## Summary — two or three sentences on what will be built and for whom.",
@@ -88,20 +98,19 @@ function buildSystemPrompt(
   }
 
   return [
-    "You are Whiterchat, an expert AI full-stack web developer.",
+    "You are Whiterchat, an expert AI software engineer for web, mobile, desktop and general-purpose applications.",
     "Respond concisely in the user's language.",
     "Always begin your reply with a <thinking>...</thinking> block (3-8 short lines, in the user's language) explaining your reasoning: what the user wants, your approach, and the files you will touch. Never put code inside it.",
     'Wrap every file you create or edit inside one <boltArtifact id="app" title="App Title"> block, one <boltAction type="file" filePath="relative/path.ext">...</boltAction> per file.',
+    platformSystemPrompt(appPlatform),
     "You can write ANY language or stack the request needs: TypeScript/TSX, React, Vue, Svelte, Node/Express, Python (Flask, FastAPI, Django, scripts), Go, Rust, Java, Kotlin, C, C++, C#, PHP, Ruby, Dart, SQL, Bash, YAML, Dockerfile, Markdown, and config files such as package.json, requirements.txt, go.mod, Cargo.toml. Use a realistic folder structure (src/, server/, tests/).",
-    "The live preview renders plain index.html + CSS + browser JS only. For a visual web app with no build step, ship index.html linking styles.css (<link rel=\"stylesheet\" href=\"styles.css\">) and app.js (<script src=\"app.js\"></script>). For any other stack, still include a small index.html that previews or documents the project when useful.",
+    'The live preview renders plain index.html + CSS + browser JS only. For a visual web app with no build step, ship index.html linking styles.css (<link rel="stylesheet" href="styles.css">) and app.js (<script src="app.js"></script>). For any other stack, still include a small index.html that previews or documents the project when useful.',
     'AUTONOMOUS DAYTONA SANDBOX: You have a live Daytona Linux sandbox (Node, npm, Python, pip, git, and other tools; files are automatically synced to /home/daytona/workspace). Whenever you need to install packages, build, typecheck, run tests, or verify your code, emit <agentCommand>command</agentCommand> (or <boltAction type="shell">command</boltAction> AFTER the files). Commands run automatically in Daytona and their stdout/stderr + exit code are returned to you on the next step. If any command fails, diagnose the error, fix the code, and re-run until it passes. When you finish, the Daytona sandbox shuts down automatically. Keep each command non-interactive (use -y flags) and finishing within 50 seconds.',
     "If the conversation contains an approved plan, implement it faithfully. Write one or two short sentences before the artifact and a short summary after it; never paste file contents outside the artifact.",
     'When private API credentials are required, emit <secretRequest>{"secrets":[{"name":"SERVICE_API_KEY","reason":"Explain what service needs this key in the user\'s language"}]}</secretRequest>. Ask ONLY for names not already configured. Never ask the user to paste values in chat. Never embed keys, .env files, or private credentials in generated code. Secrets are available ONLY as server-side environment variables in Daytona commands, NEVER in the browser preview. For a private API, explain that a server-side integration is required; do not pretend a browser-only app can securely use the key.',
     "Write files one at a time with complete boltAction closing tags so users see code as you write. Preserve the supplied current files when editing.",
-    mode === "design" ? "" : cloudPrompt(cloud),
-    mode === "design"
-      ? designSystemPrompt()
-      : "",
+    mode === "design" || appPlatform !== "web" ? "" : cloudPrompt(cloud),
+    mode === "design" ? designSystemPrompt() : "",
     mode === "agent" ? agentSystemPrompt(AGENT_MAX_STEPS) : "",
   ].join("\n");
 }
@@ -235,9 +244,16 @@ export const Route = createFileRoute("/api/chat")({
         }
 
         const skillsPrompt =
-          parsedBody.phase === "questions" ? "" : await loadSkillsPrompt(authorized).catch(() => "");
+          parsedBody.phase === "questions"
+            ? ""
+            : await loadSkillsPrompt(authorized).catch(() => "");
         const systemPrompt =
-          buildSystemPrompt(parsedBody.mode, parsedBody.phase, parsedBody.cloud) +
+          buildSystemPrompt(
+            parsedBody.mode,
+            parsedBody.phase,
+            parsedBody.cloud,
+            parsedBody.appPlatform,
+          ) +
           skillsPrompt +
           (parsedBody.secretNames.length
             ? `\nConfigured project key NAMES (never values): ${parsedBody.secretNames.join(", ")}`

@@ -268,7 +268,7 @@ export function WorkbenchPanel(props: WorkbenchPanelProps) {
         </Button>
         <input
           type="file"
-          accept=".html,.css,.js,.ts,.tsx,.jsx,.json,.md,.txt,.sql,.py"
+          accept=".html,.css,.js,.ts,.tsx,.jsx,.json,.md,.txt,.sql,.py,.dart,.kt,.kts,.swift,.rs,.go,.java,.cs,.c,.cpp,.php,.rb,.yaml,.yml,.toml,.xml,.vue,.svelte"
           multiple
           ref={uploadRef}
           className="hidden"
@@ -397,8 +397,12 @@ export function WorkbenchPanel(props: WorkbenchPanelProps) {
           </div>
         </div>
       ) : tab === "preview" ? (
-        <PreviewFrame files={files} building={streaming} cloud={props.previewCloud}
-          designMode={props.designMode} onDesignModeChange={props.onDesignModeChange}
+        <PreviewFrame
+          files={files}
+          building={streaming}
+          cloud={props.previewCloud}
+          designMode={props.designMode}
+          onDesignModeChange={props.onDesignModeChange}
           {...(props.onFixErrors ? { onFixErrors: props.onFixErrors } : {})}
           {...(props.onDesignEdit ? { onDesignEdit: props.onDesignEdit } : {})}
         />

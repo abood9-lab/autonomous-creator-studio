@@ -15,10 +15,12 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import type { ExecutionMode, ProviderId } from "@/lib/types";
+import { PLATFORM_IDEAS, type AppPlatform } from "@/lib/app-platforms";
 import { BrandLogo } from "@/components/BrandLogo";
 import { ModelSelector } from "@/components/ModelSelector";
 import { AuthModal } from "@/components/AuthModal";
 import { ModeSelector } from "@/components/ModeSelector";
+import { PlatformSelector } from "@/components/PlatformSelector";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -27,13 +29,13 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Describe an app and watch the code get written live, with an instant preview, guided planning and a real cloud terminal.",
+          "Build downloadable web, Flutter, Android, iPhone and desktop apps with AI, live code and automated checks in a cloud terminal.",
       },
       { property: "og:title", content: "Whiterchat — Where Ideas Begin" },
       {
         property: "og:description",
         content:
-          "Describe an app and watch the code get written live, with an instant preview, guided planning and a real cloud terminal.",
+          "Build downloadable web, Flutter, Android, iPhone and desktop apps with AI, live code and automated checks in a cloud terminal.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -56,7 +58,7 @@ const FEATURES = [
   {
     icon: Eye,
     title: "Instant preview",
-    text: "A browser-style preview with phone, tablet and desktop views, a console and full screen.",
+    text: "Preview web apps with phone, tablet and desktop views; native projects include a clear setup guide.",
   },
   {
     icon: TerminalSquare,
@@ -75,19 +77,12 @@ const FEATURES = [
   },
 ];
 
-const IDEAS = [
-  "SaaS landing page",
-  "Restaurant booking site",
-  "Personal portfolio",
-  "Task manager dashboard",
-];
-
 const MODELS = ["GPT", "Claude", "Gemini", "Llama", "DeepSeek", "Mistral", "Qwen", "Groq", "OpenRouter"];
 
 const STATS = [
   ["< 60s", "From prompt to preview"],
   ["100+", "AI models to choose from"],
-  ["3", "Device previews"],
+  ["6", "Project platforms"],
   ["24/7", "Cloud terminal"],
 ] as const;
 
@@ -104,6 +99,7 @@ function Index() {
   const [provider, setProvider] = useState<ProviderId>("lovable");
   const [model, setModel] = useState("openai/gpt-6.1-terra");
   const [mode, setMode] = useState<ExecutionMode>("build");
+  const [appPlatform, setAppPlatform] = useState<AppPlatform>("web");
   const [authModalOpen, setAuthModalOpen] = useState(false);
 
   useEffect(() => {
@@ -117,6 +113,7 @@ function Index() {
             provider?: ProviderId;
             model?: string;
             mode?: ExecutionMode;
+            appPlatform?: AppPlatform;
           };
           void navigate({
             to: "/chat",
@@ -125,6 +122,7 @@ function Index() {
               provider: parsed.provider ?? "lovable",
               model: parsed.model ?? "openai/gpt-6.1-terra",
               mode: parsed.mode ?? "build",
+              appPlatform: parsed.appPlatform ?? "web",
             },
             replace: true,
           });
@@ -144,7 +142,7 @@ function Index() {
     if (!user) {
       sessionStorage.setItem(
         "pending_prompt",
-        JSON.stringify({ prompt: text, provider, model, mode }),
+        JSON.stringify({ prompt: text, provider, model, mode, appPlatform }),
       );
       setAuthModalOpen(true);
       return;
@@ -152,7 +150,7 @@ function Index() {
 
     void navigate({
       to: "/chat",
-      search: { prompt: text, provider, model, mode },
+      search: { prompt: text, provider, model, mode, appPlatform },
     });
   };
 
@@ -221,14 +219,14 @@ function Index() {
               <span className="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-60" />
               <span className="relative inline-flex size-2 rounded-full bg-success" />
             </span>
-            AI app builder · Live preview · Cloud terminal
+            Web · Flutter · Android · iPhone · Desktop
           </span>
           <h1 className="mt-6 text-5xl font-bold leading-[1.02] tracking-tighter sm:text-7xl">
             Say it. <span className="text-gradient">See it built.</span>
           </h1>
           <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-            Describe your app in any language and watch every line appear — with an instant preview
-            and a real terminal beside it.
+            Describe your web, mobile or desktop app in any language. Get a complete source project,
+            automated checks and a real terminal beside it.
           </p>
 
           <form
@@ -264,6 +262,7 @@ function Index() {
                   }}
                 />
                 <ModeSelector mode={mode} onSelect={setMode} />
+                <PlatformSelector platform={appPlatform} onSelect={setAppPlatform} />
               </div>
               <button
                 type="submit"
@@ -278,7 +277,7 @@ function Index() {
           </form>
 
           <div className="mx-auto mt-5 flex max-w-2xl flex-wrap justify-center gap-2">
-            {IDEAS.map((idea) => (
+            {PLATFORM_IDEAS[appPlatform].map((idea) => (
               <button key={idea} type="button" onClick={() => setPrompt(idea)} className="prompt-chip">
                 <Sparkles className="size-3 text-primary" /> {idea}
               </button>
@@ -405,7 +404,7 @@ function Index() {
         onClose={() => setAuthModalOpen(false)}
         onSuccess={() => {
           setAuthModalOpen(false);
-          void navigate({ to: "/chat", search: { prompt: prompt.trim(), provider, model, mode } });
+          void navigate({ to: "/chat", search: { prompt: prompt.trim(), provider, model, mode, appPlatform } });
         }}
       />
     </div>

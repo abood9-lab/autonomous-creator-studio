@@ -49,9 +49,11 @@ import type {
   ProviderId,
   WorkspaceFile,
 } from "@/lib/types";
+import { inferAppPlatform, PLATFORM_IDEAS, type AppPlatform } from "@/lib/app-platforms";
 import { BrandLogo } from "@/components/BrandLogo";
 import { ModelSelector } from "@/components/ModelSelector";
 import { ModeSelector } from "@/components/ModeSelector";
+import { PlatformSelector } from "@/components/PlatformSelector";
 import { ProfileModal } from "@/components/ProfileModal";
 import { SkillsModal } from "@/components/SkillsModal";
 import { VoiceInput } from "@/components/VoiceInput";
@@ -85,6 +87,7 @@ interface ChatWorkspaceProps {
   initialProvider?: ProviderId;
   initialModel?: string;
   initialMode?: ExecutionMode;
+  initialPlatform?: AppPlatform;
 }
 
 interface PlanningState {
@@ -96,12 +99,6 @@ interface PlanningState {
 }
 
 const DEFAULT_PROJECT_NAME = "Untitled project";
-const SUGGESTIONS = [
-  "A landing page for a specialty coffee shop with a menu and booking form",
-  "A personal finance tracker with charts and monthly budgets",
-  "A kanban task board with drag and drop",
-  "A weather dashboard that calls a weather API",
-];
 
 const CHAT_TILES = [
   { Icon: Code2, tone: "bg-chart-1/20 text-chart-1" },
@@ -162,6 +159,7 @@ export function ChatWorkspace({
   initialProvider = "lovable",
   initialModel = "openai/gpt-6.1-terra",
   initialMode = "build",
+  initialPlatform = "web",
 }: ChatWorkspaceProps) {
   const navigate = useNavigate();
   const {
@@ -201,6 +199,7 @@ export function ChatWorkspace({
   const [provider, setProvider] = useState<ProviderId>(initialProvider);
   const [model, setModel] = useState(initialModel);
   const [mode, setMode] = useState<ExecutionMode>(initialMode);
+  const [appPlatform, setAppPlatform] = useState<AppPlatform>(initialPlatform);
   const [streaming, setStreaming] = useState(false);
   const [agentStep, setAgentStep] = useState(0);
   const [agentStatusText, setAgentStatusText] = useState("");
@@ -380,6 +379,7 @@ export function ChatWorkspace({
           ]),
         );
         setFiles(loadedFiles);
+        if (Object.keys(loadedFiles).length) setAppPlatform(inferAppPlatform(loadedFiles));
         setProjectId(project.id);
         setProjectName(project.name);
         setSavedSnapshot(snapshotOf(project.name, loadedFiles));
@@ -393,6 +393,7 @@ export function ChatWorkspace({
         if (message.role === "assistant")
           extracted = { ...extracted, ...streamedFiles(message.content) };
       setFiles(extracted);
+      if (Object.keys(extracted).length) setAppPlatform(inferAppPlatform(extracted));
       setProjectId("");
       setSavedSnapshot("");
       setSecretNames([]);
@@ -532,6 +533,7 @@ export function ChatWorkspace({
         body: JSON.stringify({
           provider,
           model,
+          appPlatform,
           secretNames: secretNamesRef.current,
           cloud: {
             backend: cloudRef.current?.backend ?? "codzer",
@@ -540,7 +542,7 @@ export function ChatWorkspace({
           ...body,
         }),
       }),
-    [session, provider, model],
+    [session, provider, model, appPlatform],
   );
 
   const generate = useCallback(
@@ -1043,7 +1045,10 @@ export function ChatWorkspace({
             />
           </label>
         )}
-        <nav aria-label="Conversations" className="thin-scroll mt-3 flex-1 overflow-y-auto px-1 pb-3">
+        <nav
+          aria-label="Conversations"
+          className="thin-scroll mt-3 flex-1 overflow-y-auto px-1 pb-3"
+        >
           {history.length === 0 ? (
             <p className="px-2 py-4 text-xs text-muted-foreground">No saved conversations yet.</p>
           ) : visibleHistory.length === 0 ? (
@@ -1160,7 +1165,13 @@ export function ChatWorkspace({
             </span>
           </div>
           <div className="flex shrink-0 items-center gap-1">
-            <Link to="/explore" search={{ q: "" }} className={`${headerButton} @max-lg:hidden`} title="Explore community" aria-label="Explore community">
+            <Link
+              to="/explore"
+              search={{ q: "" }}
+              className={`${headerButton} @max-lg:hidden`}
+              title="Explore community"
+              aria-label="Explore community"
+            >
               <Users className="size-4" />
             </Link>
             <button
@@ -1205,257 +1216,299 @@ export function ChatWorkspace({
           </div>
         </header>
 
-          <main className="flex min-h-0 min-w-0 flex-1 flex-col">
-            <div className="thin-scroll flex-1 overflow-y-auto px-4 py-6">
-              <div className="mx-auto max-w-3xl space-y-6">
-                {messages.length === 0 ? (
-                  <div className="pt-[8vh] text-center">
-                    <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs text-muted-foreground">
-                      <span className="size-1.5 rounded-full bg-success" /> Live code · Preview ·
-                      Cloud terminal
-                    </span>
-                    <h1 className="mt-5 text-4xl font-bold tracking-tight sm:text-5xl">
-                      What do you want to <span className="text-gradient">build?</span>
-                    </h1>
-                    <p className="mx-auto mt-3 max-w-md text-sm text-muted-foreground">
-                      Describe an app and watch the code appear line by line. Switch to Plan to be
-                      asked a few questions first.
-                    </p>
-                    <div className="mx-auto mt-8 grid max-w-2xl gap-2 text-left sm:grid-cols-2">
-                      {SUGGESTIONS.map((suggestion) => (
-                        <button
-                          key={suggestion}
-                          type="button"
-                          onClick={() => setInput(suggestion)}
-                          className="rounded-xl border border-border bg-card px-4 py-3 text-xs leading-relaxed text-muted-foreground transition-all hover:border-primary/50 hover:text-foreground hover:shadow-glow"
-                        >
-                          {suggestion}
-                        </button>
-                      ))}
-                    </div>
+        <main className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <div className="thin-scroll flex-1 overflow-y-auto px-4 py-6">
+            <div className="mx-auto max-w-3xl space-y-6">
+              {messages.length === 0 ? (
+                <div className="pt-[8vh] text-center">
+                  <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs text-muted-foreground">
+                    <span className="size-1.5 rounded-full bg-success" /> Live code · Preview ·
+                    Cloud terminal
+                  </span>
+                  <h1 className="mt-5 text-4xl font-bold tracking-tight sm:text-5xl">
+                    What do you want to <span className="text-gradient">build?</span>
+                  </h1>
+                  <p className="mx-auto mt-3 max-w-md text-sm text-muted-foreground">
+                    Choose a platform and describe your app. Get downloadable source code, automated
+                    checks and fixes in Daytona. Switch to Plan to answer a few questions first.
+                  </p>
+                  <div className="mx-auto mt-8 grid max-w-2xl gap-2 text-left sm:grid-cols-2">
+                    {PLATFORM_IDEAS[appPlatform].map((suggestion) => (
+                      <button
+                        key={suggestion}
+                        type="button"
+                        onClick={() => setInput(suggestion)}
+                        className="rounded-xl border border-border bg-card px-4 py-3 text-xs leading-relaxed text-muted-foreground transition-all hover:border-primary/50 hover:text-foreground hover:shadow-glow"
+                      >
+                        {suggestion}
+                      </button>
+                    ))}
                   </div>
-                ) : (
-                  messages.map((message) => (
-                    <ChatMessageItem
-                      key={message.id}
-                      message={message}
-                      active={
-                        streaming && message.id === lastMessageId && message.role === "assistant"
-                      }
-                      busy={busy}
-                      livePath={live?.path ?? ""}
-                      savedSecrets={secretNames}
-                      onOpenWorkbench={openWorkbench}
-                      onBuildPlan={buildPlan}
-                      onOpenSecrets={openSecrets}
-                    />
-                  ))
-                )}
-                <div ref={messagesEndRef} />
-              </div>
-            </div>
-
-            <div className="px-4 pb-4 pt-1">
-              <div className="relative mx-auto max-w-3xl">
-                {planning && (
-                  <PlanningModal
-                    loading={planning.loading}
-                    questions={planning.questions}
-                    onCancel={cancelPlanning}
-                    onSubmit={submitAnswers}
+                </div>
+              ) : (
+                messages.map((message) => (
+                  <ChatMessageItem
+                    key={message.id}
+                    message={message}
+                    active={
+                      streaming && message.id === lastMessageId && message.role === "assistant"
+                    }
+                    busy={busy}
+                    livePath={live?.path ?? ""}
+                    savedSecrets={secretNames}
+                    onOpenWorkbench={openWorkbench}
+                    onBuildPlan={buildPlan}
+                    onOpenSecrets={openSecrets}
                   />
-                )}
-                {agentStep > 0 && (
-                  <div role="status" className="mb-2 flex items-center gap-2 rounded-xl border border-primary/30 bg-primary/10 px-3 py-2 text-xs text-foreground">
-                    <span className="size-2 animate-pulse rounded-full bg-primary" />
-                    <span className="flex-1">
-                      Agent working — step {agentStep} of {AGENT_MAX_STEPS}
-                      {agentStatusText ? ` · ${agentStatusText}` : ""}
-                    </span>
-                    <button type="button" className="font-medium text-primary hover:underline" onClick={() => abortRef.current?.abort()}>Stop</button>
-                  </div>
-                )}
-                <form
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    void sendMessage();
-                  }}
-                  className={`prompt-shell relative rounded-2xl px-2 pb-1.5 pt-2 ${planning ? "z-50" : ""}`}
+                ))
+              )}
+              <div ref={messagesEndRef} />
+            </div>
+          </div>
+
+          <div className="px-4 pb-4 pt-1">
+            <div className="relative mx-auto max-w-3xl">
+              {planning && (
+                <PlanningModal
+                  loading={planning.loading}
+                  questions={planning.questions}
+                  onCancel={cancelPlanning}
+                  onSubmit={submitAnswers}
+                />
+              )}
+              {agentStep > 0 && (
+                <div
+                  role="status"
+                  className="mb-2 flex items-center gap-2 rounded-xl border border-primary/30 bg-primary/10 px-3 py-2 text-xs text-foreground"
                 >
-                  <textarea
-                    rows={1}
-                    dir="auto"
-                    value={input}
-                    disabled={planning !== null}
-                    onChange={(event) => setInput(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (
-                        event.key === "Enter" &&
-                        !event.shiftKey &&
-                        !event.nativeEvent.isComposing
-                      ) {
-                        event.preventDefault();
-                        void sendMessage();
-                      }
-                    }}
-                    placeholder={
-                      mode === "plan"
-                        ? "Describe your idea — I will ask a few questions, then write a plan"
-                        : mode === "agent"
-                          ? "Give the agent a goal — it plans, builds, reviews and fixes on its own…"
-                          : mode === "design"
+                  <span className="size-2 animate-pulse rounded-full bg-primary" />
+                  <span className="flex-1">
+                    Agent working — step {agentStep} of {AGENT_MAX_STEPS}
+                    {agentStatusText ? ` · ${agentStatusText}` : ""}
+                  </span>
+                  <button
+                    type="button"
+                    className="font-medium text-primary hover:underline"
+                    onClick={() => abortRef.current?.abort()}
+                  >
+                    Stop
+                  </button>
+                </div>
+              )}
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void sendMessage();
+                }}
+                className={`prompt-shell relative rounded-2xl px-2 pb-1.5 pt-2 ${planning ? "z-50" : ""}`}
+              >
+                <textarea
+                  rows={1}
+                  dir="auto"
+                  value={input}
+                  disabled={planning !== null}
+                  onChange={(event) => setInput(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (
+                      event.key === "Enter" &&
+                      !event.shiftKey &&
+                      !event.nativeEvent.isComposing
+                    ) {
+                      event.preventDefault();
+                      void sendMessage();
+                    }
+                  }}
+                  placeholder={
+                    mode === "plan"
+                      ? "Describe your idea — I will ask a few questions, then write a plan"
+                      : mode === "agent"
+                        ? "Give the agent a goal — it plans, builds, reviews and fixes on its own…"
+                        : mode === "design"
                           ? "Describe the look you want — colours, fonts, layout…"
                           : "Describe what to build or change…"
-                    }
-                    className="field-sizing-content max-h-56 min-h-9 w-full resize-none bg-transparent px-2 py-1.5 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground focus:outline-none"
-                  />
-                  <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
-                    <div className="flex min-w-0 items-center gap-0.5">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <button type="button" aria-label="More actions" title="More actions" className="prompt-icon">
-                            <Plus className="size-4" />
-                          </button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="start" side="top" sideOffset={8} className="w-44">
-                          <DropdownMenuItem disabled={busy} onSelect={startNewChat} className="gap-2 py-2">
-                            <Plus className="size-4 text-muted-foreground" /> New chat
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onSelect={() => setSkillsOpen(true)} className="gap-2 py-2">
-                            <BookOpen className="size-4 text-muted-foreground" /> Skills
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onSelect={() => setSecretsModal({ open: true, requests: [] })} className="gap-2 py-2">
-                            <KeyRound className="size-4 text-muted-foreground" /> Project keys
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onSelect={() => setWorkbenchOpen(true)} className="gap-2 py-2">
-                            <PanelRightOpen className="size-4 text-muted-foreground" /> Workbench
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                      <ModelSelector
-                        provider={provider}
-                        model={model}
-                        onSelect={(nextProvider, nextModel) => {
-                          setProvider(nextProvider);
-                          setModel(nextModel);
-                        }}
-                      />
-                      <ModeSelector mode={mode} onSelect={(next) => {
-                        setMode(next);
-                        if (next === "design") { setWorkbenchOpen(true); setTab("preview"); }
-                      }} disabled={busy} />
-                    </div>
-                    <div className="flex items-center gap-0.5">
-                      <button
-                        type="button"
-                        disabled={enhancing || !input.trim() || busy}
-                        onClick={() => void handleEnhance()}
-                        title="Improve my prompt"
-                        aria-label="Improve my prompt"
-                        className="prompt-icon"
-                      >
-                        {enhancing ? (
-                          <Loader2 className="size-4 animate-spin text-primary" />
-                        ) : (
-                          <Sparkles className="size-4" />
-                        )}
-                      </button>
-                      <VoiceInput
-                        disabled={busy || planning !== null}
-                        onText={(spoken) =>
-                          setInput((current) => (current.trim() ? `${current.trimEnd()} ${spoken}` : spoken))
-                        }
-                      />
-                      {streaming ? (
+                  }
+                  className="field-sizing-content max-h-56 min-h-9 w-full resize-none bg-transparent px-2 py-1.5 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground focus:outline-none"
+                />
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+                  <div className="flex min-w-0 items-center gap-0.5">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
                         <button
                           type="button"
-                          title="Stop generating"
-                          aria-label="Stop generating"
-                          onClick={() => abortRef.current?.abort()}
-                          className="prompt-icon text-foreground"
+                          aria-label="More actions"
+                          title="More actions"
+                          className="prompt-icon"
                         >
-                          <Square className="size-3.5 fill-current" />
+                          <Plus className="size-4" />
                         </button>
-                      ) : (
-                        <button
-                          type="submit"
-                          aria-label="Send"
-                          title="Send"
-                          disabled={!input.trim() || planning !== null}
-                          className="prompt-icon enabled:text-primary"
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="start" side="top" sideOffset={8} className="w-44">
+                        <DropdownMenuItem
+                          disabled={busy}
+                          onSelect={startNewChat}
+                          className="gap-2 py-2"
                         >
-                          <SendHorizontal className="size-4" />
-                        </button>
-                      )}
-                    </div>
+                          <Plus className="size-4 text-muted-foreground" /> New chat
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onSelect={() => setSkillsOpen(true)}
+                          className="gap-2 py-2"
+                        >
+                          <BookOpen className="size-4 text-muted-foreground" /> Skills
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onSelect={() => setSecretsModal({ open: true, requests: [] })}
+                          className="gap-2 py-2"
+                        >
+                          <KeyRound className="size-4 text-muted-foreground" /> Project keys
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onSelect={() => setWorkbenchOpen(true)}
+                          className="gap-2 py-2"
+                        >
+                          <PanelRightOpen className="size-4 text-muted-foreground" /> Workbench
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                    <ModelSelector
+                      provider={provider}
+                      model={model}
+                      onSelect={(nextProvider, nextModel) => {
+                        setProvider(nextProvider);
+                        setModel(nextModel);
+                      }}
+                    />
+                    <ModeSelector
+                      mode={mode}
+                      onSelect={(next) => {
+                        setMode(next);
+                        if (next === "design") {
+                          setWorkbenchOpen(true);
+                          setTab("preview");
+                        }
+                      }}
+                      disabled={busy}
+                    />
+                    <PlatformSelector
+                      platform={appPlatform}
+                      onSelect={setAppPlatform}
+                      disabled={busy}
+                    />
                   </div>
-                </form>
-              </div>
+                  <div className="flex items-center gap-0.5">
+                    <button
+                      type="button"
+                      disabled={enhancing || !input.trim() || busy}
+                      onClick={() => void handleEnhance()}
+                      title="Improve my prompt"
+                      aria-label="Improve my prompt"
+                      className="prompt-icon"
+                    >
+                      {enhancing ? (
+                        <Loader2 className="size-4 animate-spin text-primary" />
+                      ) : (
+                        <Sparkles className="size-4" />
+                      )}
+                    </button>
+                    <VoiceInput
+                      disabled={busy || planning !== null}
+                      onText={(spoken) =>
+                        setInput((current) =>
+                          current.trim() ? `${current.trimEnd()} ${spoken}` : spoken,
+                        )
+                      }
+                    />
+                    {streaming ? (
+                      <button
+                        type="button"
+                        title="Stop generating"
+                        aria-label="Stop generating"
+                        onClick={() => abortRef.current?.abort()}
+                        className="prompt-icon text-foreground"
+                      >
+                        <Square className="size-3.5 fill-current" />
+                      </button>
+                    ) : (
+                      <button
+                        type="submit"
+                        aria-label="Send"
+                        title="Send"
+                        disabled={!input.trim() || planning !== null}
+                        className="prompt-icon enabled:text-primary"
+                      >
+                        <SendHorizontal className="size-4" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </form>
             </div>
-          </main>
-        </div>
+          </div>
+        </main>
+      </div>
 
-          {workbenchOpen && (
-            <div className="fixed inset-0 z-30 overflow-hidden bg-background lg:static lg:z-auto lg:w-[54%] lg:shrink-0 lg:rounded-2xl lg:ring-1 lg:ring-border">
-              <WorkbenchPanel
-                designMode={mode === "design"}
-                onDesignModeChange={(active) => setMode(active ? "design" : "build")}
-                onDesignEdit={(instruction) => void sendMessage(instruction, "design")}
-                onFixErrors={(report) =>
-                  void sendMessage(
-                    `The preview shows these runtime errors. Find the cause and fix the files:\n\n${report}`,
-                    "build",
-                  )
-                }
-                files={files}
-                liveFiles={live?.files ?? null}
-                livePath={live?.path ?? ""}
-                streaming={streaming}
-                tab={tab}
-                onTabChange={setTab}
-                projectId={projectId}
-                projectName={projectName}
-                onRename={setProjectName}
-                dirty={dirty}
-                saving={saving}
-                persisted={persisted}
-                secretCount={secretNames.length}
-                onSave={() =>
-                  void saveProject().catch((error: unknown) =>
-                    toast.error(
-                      error instanceof Error ? error.message : "Save failed; please try again",
-                    ),
-                  )
-                }
-                ensureProject={ensureProject}
-                onReplaceFiles={setFiles}
-                onUpdateFile={(path, content) =>
-                  setFiles((previous) => ({
-                    ...previous,
-                    [path]: {
-                      ...(previous[path] ?? { path, language: inferLanguage(path) }),
-                      content,
-                    },
-                  }))
-                }
-                onLoadProject={(id, name, next) => {
-                  projectIdRef.current = id;
-                  setProjectId(id);
-                  setProjectName(name);
-                  setFiles(next);
-                  setSavedSnapshot(snapshotOf(name, next));
-                  setTab("preview");
-                  void refreshSecrets(id);
-                  void refreshCloud(id);
-                }}
-                onOpenSecrets={() => setSecretsModal({ open: true, requests: [] })}
-                cloud={cloud}
-                previewCloud={previewCloud}
-                runCloud={runCloud}
-                onClose={() => setWorkbenchOpen(false)}
-              />
-            </div>
-          )}
+      {workbenchOpen && (
+        <div className="fixed inset-0 z-30 overflow-hidden bg-background lg:static lg:z-auto lg:w-[54%] lg:shrink-0 lg:rounded-2xl lg:ring-1 lg:ring-border">
+          <WorkbenchPanel
+            designMode={mode === "design"}
+            onDesignModeChange={(active) => setMode(active ? "design" : "build")}
+            onDesignEdit={(instruction) => void sendMessage(instruction, "design")}
+            onFixErrors={(report) =>
+              void sendMessage(
+                `The preview shows these runtime errors. Find the cause and fix the files:\n\n${report}`,
+                "build",
+              )
+            }
+            files={files}
+            liveFiles={live?.files ?? null}
+            livePath={live?.path ?? ""}
+            streaming={streaming}
+            tab={tab}
+            onTabChange={setTab}
+            projectId={projectId}
+            projectName={projectName}
+            onRename={setProjectName}
+            dirty={dirty}
+            saving={saving}
+            persisted={persisted}
+            secretCount={secretNames.length}
+            onSave={() =>
+              void saveProject().catch((error: unknown) =>
+                toast.error(
+                  error instanceof Error ? error.message : "Save failed; please try again",
+                ),
+              )
+            }
+            ensureProject={ensureProject}
+            onReplaceFiles={setFiles}
+            onUpdateFile={(path, content) =>
+              setFiles((previous) => ({
+                ...previous,
+                [path]: {
+                  ...(previous[path] ?? { path, language: inferLanguage(path) }),
+                  content,
+                },
+              }))
+            }
+            onLoadProject={(id, name, next) => {
+              projectIdRef.current = id;
+              setProjectId(id);
+              setProjectName(name);
+              setFiles(next);
+              setAppPlatform(inferAppPlatform(next));
+              setSavedSnapshot(snapshotOf(name, next));
+              setTab("preview");
+              void refreshSecrets(id);
+              void refreshCloud(id);
+            }}
+            onOpenSecrets={() => setSecretsModal({ open: true, requests: [] })}
+            cloud={cloud}
+            previewCloud={previewCloud}
+            runCloud={runCloud}
+            onClose={() => setWorkbenchOpen(false)}
+          />
+        </div>
+      )}
 
       <ProjectSecretsModal
         open={secretsModal.open}

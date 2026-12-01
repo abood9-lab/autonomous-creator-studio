@@ -80,17 +80,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Whiterchat — AI Full-Stack Coding Workspace" },
+      { title: "Whiterchat — AI Multi-Platform App Builder" },
       {
         name: "description",
         content:
-          "Prompt, build, edit, and preview full-stack web apps with multi-provider AI models and cloud persistence.",
+          "Build downloadable web, Flutter, Android, iOS and desktop apps with AI, automated checks and cloud persistence.",
       },
       { property: "og:title", content: "Whiterchat — AI Full-Stack Coding Workspace" },
       {
         property: "og:description",
         content:
-          "Prompt, build, edit, and preview full-stack web apps with multi-provider AI models and cloud persistence.",
+          "Build downloadable web, Flutter, Android, iOS and desktop apps with AI, automated checks and cloud persistence.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
