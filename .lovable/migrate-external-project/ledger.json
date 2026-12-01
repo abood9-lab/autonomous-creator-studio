@@ -1,0 +1,7 @@
+[
+  {"capability": "code", "source": "github:abood9-lab/creator-community-hub", "outcome": "migrate", "status": "in_progress", "next_action": "Copy source files and verify build"},
+  {"capability": "schema", "source": "drizzle/migrations", "outcome": "migrate", "status": "in_progress", "next_action": "Apply SQL migrations to Lovable Cloud"},
+  {"capability": "records", "source": "database", "outcome": "migrate", "status": "pending", "next_action": "Request CSV/JSON export after preview if user wants existing records"},
+  {"capability": "auth_identities", "source": "lovable_cloud_auth", "outcome": "migrate", "status": "in_progress", "next_action": "Enable email and social auth in Lovable Cloud"},
+  {"capability": "daytona_autonomous_agent", "source": "user_request", "outcome": "implement", "status": "pending", "next_action": "Add autonomous Daytona sandbox lifecycle, command execution, error fixing, and auto-shutdown to AI agent"}
+]
