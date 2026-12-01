@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import type { ExecutionMode, ProviderId } from "@/lib/types";
-import { PLATFORM_IDEAS, type AppPlatform } from "@/lib/app-platforms";
+import { getAppPlatform, PLATFORM_IDEAS, type AppPlatform } from "@/lib/app-platforms";
 import { BrandLogo } from "@/components/BrandLogo";
 import { ModelSelector } from "@/components/ModelSelector";
 import { AuthModal } from "@/components/AuthModal";
@@ -77,7 +77,17 @@ const FEATURES = [
   },
 ];
 
-const MODELS = ["GPT", "Claude", "Gemini", "Llama", "DeepSeek", "Mistral", "Qwen", "Groq", "OpenRouter"];
+const MODELS = [
+  "GPT",
+  "Claude",
+  "Gemini",
+  "Llama",
+  "DeepSeek",
+  "Mistral",
+  "Qwen",
+  "Groq",
+  "OpenRouter",
+];
 
 const STATS = [
   ["< 60s", "From prompt to preview"],
@@ -171,15 +181,28 @@ function Index() {
             <a href="#how" className="transition-colors hover:text-foreground">
               How it works
             </a>
-            <Link to="/community" search={{ tab: "posts" }} className="transition-colors hover:text-foreground">
+            <Link
+              to="/community"
+              search={{ tab: "posts" }}
+              className="transition-colors hover:text-foreground"
+            >
               Community
             </Link>
-            <Link to="/explore" search={{ q: "" }} className="transition-colors hover:text-foreground">
+            <Link
+              to="/explore"
+              search={{ q: "" }}
+              className="transition-colors hover:text-foreground"
+            >
               Builders
             </Link>
           </nav>
           <div className="flex items-center gap-2">
-            <Link to="/community" search={{ tab: "posts" }} aria-label="Open community feed" className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-medium text-muted-foreground hover:bg-secondary hover:text-foreground md:hidden">
+            <Link
+              to="/community"
+              search={{ tab: "posts" }}
+              aria-label="Open community feed"
+              className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-medium text-muted-foreground hover:bg-secondary hover:text-foreground md:hidden"
+            >
               <Newspaper className="size-4" />
             </Link>
             {user ? (
@@ -247,7 +270,9 @@ function Index() {
               placeholder={
                 mode === "plan"
                   ? "Describe your idea — you will get a few questions, then a plan"
-                  : "Ask Whiterchat to build a landing page for…"
+                  : appPlatform === "web"
+                    ? "Ask Whiterchat to build a landing page for…"
+                    : `Describe your ${getAppPlatform(appPlatform).shortLabel} project…`
               }
               className="field-sizing-content max-h-56 min-h-14 w-full resize-none bg-transparent px-2 py-1.5 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground focus:outline-none"
             />
@@ -278,14 +303,23 @@ function Index() {
 
           <div className="mx-auto mt-5 flex max-w-2xl flex-wrap justify-center gap-2">
             {PLATFORM_IDEAS[appPlatform].map((idea) => (
-              <button key={idea} type="button" onClick={() => setPrompt(idea)} className="prompt-chip">
+              <button
+                key={idea}
+                type="button"
+                onClick={() => setPrompt(idea)}
+                className="prompt-chip"
+              >
                 <Sparkles className="size-3 text-primary" /> {idea}
               </button>
             ))}
           </div>
         </div>
 
-        <div id="product" className="reveal-up relative mx-auto mt-20 max-w-5xl scroll-mt-24" style={{ animationDelay: "200ms" }}>
+        <div
+          id="product"
+          className="reveal-up relative mx-auto mt-20 max-w-5xl scroll-mt-24"
+          style={{ animationDelay: "200ms" }}
+        >
           <div aria-hidden className="hero-glow-ring absolute -inset-10 rounded-full" />
           <div className="relative overflow-hidden rounded-3xl border border-border bg-card p-2 shadow-elevated">
             <video
@@ -309,7 +343,10 @@ function Index() {
         <div className="marquee mt-5 overflow-hidden">
           <div className="marquee-track flex w-max gap-12 pr-12">
             {[...MODELS, ...MODELS].map((m, i) => (
-              <span key={i} className="whitespace-nowrap text-lg font-semibold text-muted-foreground/70">
+              <span
+                key={i}
+                className="whitespace-nowrap text-lg font-semibold text-muted-foreground/70"
+              >
                 {m}
               </span>
             ))}
@@ -347,8 +384,12 @@ function Index() {
                 <span className="send-orb relative flex size-11 items-center justify-center rounded-2xl text-primary-foreground">
                   <Icon className="size-5" />
                 </span>
-                <h3 className="relative mt-auto pt-8 text-xl font-semibold tracking-tight">{title}</h3>
-                <p className="relative mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">{text}</p>
+                <h3 className="relative mt-auto pt-8 text-xl font-semibold tracking-tight">
+                  {title}
+                </h3>
+                <p className="relative mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
+                  {text}
+                </p>
               </article>
             ))}
           </div>
@@ -358,9 +399,14 @@ function Index() {
       <section id="how" className="scroll-mt-20 border-t border-border px-5 py-24">
         <div className="mx-auto max-w-6xl">
           <p className="font-mono text-xs text-primary">// how it works</p>
-          <h2 className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">From words to a live app in three steps.</h2>
+          <h2 className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">
+            From words to a live app in three steps.
+          </h2>
           <div className="relative mt-14 grid gap-6 md:grid-cols-3">
-            <div aria-hidden className="absolute left-0 right-0 top-6 hidden h-px bg-linear-to-r from-transparent via-primary/50 to-transparent md:block" />
+            <div
+              aria-hidden
+              className="absolute left-0 right-0 top-6 hidden h-px bg-linear-to-r from-transparent via-primary/50 to-transparent md:block"
+            />
             {STEPS.map(([title, text], index) => (
               <div key={title} className="relative">
                 <span className="send-orb relative flex size-12 items-center justify-center rounded-full font-mono text-sm font-bold text-primary-foreground">
@@ -379,7 +425,9 @@ function Index() {
           <h2 className="text-4xl font-bold tracking-tight sm:text-6xl">
             Your next app is <span className="text-gradient">one prompt away.</span>
           </h2>
-          <p className="mx-auto mt-4 max-w-md text-muted-foreground">Start free. No setup, no credit card.</p>
+          <p className="mx-auto mt-4 max-w-md text-muted-foreground">
+            Start free. No setup, no credit card.
+          </p>
           <button
             type="button"
             onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
@@ -404,7 +452,10 @@ function Index() {
         onClose={() => setAuthModalOpen(false)}
         onSuccess={() => {
           setAuthModalOpen(false);
-          void navigate({ to: "/chat", search: { prompt: prompt.trim(), provider, model, mode, appPlatform } });
+          void navigate({
+            to: "/chat",
+            search: { prompt: prompt.trim(), provider, model, mode, appPlatform },
+          });
         }}
       />
     </div>

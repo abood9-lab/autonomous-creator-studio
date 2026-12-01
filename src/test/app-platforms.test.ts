@@ -41,6 +41,16 @@ describe("application platforms", () => {
     );
   });
 
+  it("infers a saved Electron project as desktop even with a web preview guide", () => {
+    const files = Object.fromEntries(
+      [
+        makeWorkspaceFile("package.json", '{"devDependencies":{"electron":"^40.0.0"}}'),
+        makeWorkspaceFile("index.html", "<h1>Desktop project guide</h1>"),
+      ].map((file) => [file.path, file]),
+    );
+    expect(inferAppPlatform(files)).toBe("desktop");
+  });
+
   it("infers Flutter when a saved Dart project is reopened", () => {
     const files = Object.fromEntries(
       [

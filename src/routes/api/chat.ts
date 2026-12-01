@@ -86,9 +86,11 @@ function buildSystemPrompt(
       "## Features — bullet list, most important first, each with a one-line acceptance criterion.",
       "## Pages & flows — each screen and what the user does on it.",
       "## Data & integrations — data stored, external services, and the NAMES of any private API keys required (never values). Saved data, user accounts and file uploads use " +
-        (cloud.backend === "supabase"
-          ? "the user's connected Supabase"
-          : "the built-in Cloud Codzer backend") +
+        (appPlatform !== "web"
+          ? "a platform-appropriate SDK or documented server API, since browser-only Cloud Codzer globals are unavailable"
+          : cloud.backend === "supabase"
+            ? "the user's connected Supabase"
+            : "the built-in Cloud Codzer backend") +
         "; list the tables and who may read and write each.",
       "## Design direction — colours, typography, tone.",
       "## Build steps — a GitHub task list (- [ ] item) in build order, grouped by milestone.",

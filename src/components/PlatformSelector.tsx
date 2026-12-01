@@ -72,6 +72,7 @@ export function PlatformSelector({ platform, onSelect, disabled = false }: Platf
               <DropdownMenuRadioItem
                 key={option.id}
                 value={option.id}
+                aria-label={option.label}
                 className="items-start gap-2.5 px-2 py-2.5"
               >
                 <OptionIcon

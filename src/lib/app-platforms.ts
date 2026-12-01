@@ -143,7 +143,15 @@ export function inferAppPlatform(files: Record<string, WorkspaceFile>): AppPlatf
   if (paths.some((path) => path.endsWith("androidmanifest.xml") || path.endsWith(".kt")))
     return "android";
   if (paths.some((path) => path.endsWith(".swift") || path === "project.yml")) return "ios";
-  if (paths.some((path) => /(?:electron|tauri)/.test(path))) return "desktop";
+  if (
+    paths.some((path) => /(?:electron|tauri)/.test(path)) ||
+    Object.values(files).some(
+      (file) =>
+        file.path.toLowerCase() === "package.json" &&
+        /"(?:electron|electron-builder)"\s*:/.test(file.content),
+    )
+  )
+    return "desktop";
   if (
     paths.some((path) => /\.(?:py|go|rs|java|cs|cpp|php|rb)$/.test(path)) &&
     !paths.includes("index.html")
