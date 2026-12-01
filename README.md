@@ -1,14 +1,17 @@
-# Welcome to your Lovable project
+# Autonomous Creator Studio
+
+https://github.com/abood9-lab/creator-community-hub
+نزل هاض المشروع عندك وشغله وبعدين اعمل التالي خلي ال AI يقدر يشتغل ببيئة daytona لحاله ويقدر ينفذ الاوامر لحاله وبس يخلص شغل يطفي البيئه ويصلح الاخطاء وكل شي
 
 This project was built with [Lovable](https://lovable.dev).
 
 ## Build with Lovable
 
-Open your project in the [Lovable editor](https://lovable.dev) and keep building.
+Continue developing this project in the [Lovable editor](https://lovable.dev/projects/4c534044-1c4e-402f-9e58-cf5b2e98f483).
 
 - **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: connect the project to GitHub and every change made in Lovable is committed straight to your repository.
-- **Full ownership**: this code is yours. Push to your repository and your changes sync back into Lovable, ready for your next prompt.
+- **Stay in sync**: every change made in Lovable is committed straight to this repository.
+- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
 
 ## Development
 
@@ -20,10 +23,3 @@ cd <repository-name>
 npm i
 npm run dev
 ```
-
-## Built with
-
-- TanStack Start
-- TypeScript
-- React
-- Tailwind CSS
